@@ -11,9 +11,12 @@ import WatchConnectivity
 final class SessionDelegate: NSObject, WCSessionDelegate {
     
     let communicator: Communicator
-    var blobTransferCompletionHandlers: [WCSessionFileTransfer : Blob.Completion] = [:]
-    var guaranteedMessageTransferCompletionHandlers: [WCSessionUserInfoTransfer : GuaranteedMessage.Completion] = [:]
-    var complicationInfoTransferCompletionHandlers: [WCSessionUserInfoTransfer : ComplicationInfo.Completion] = [:]
+    // Written when a transfer starts and read on the delegate queue when it finishes,
+    // so they are locked. Handlers are copied out and called after the lock is released.
+    // Entries are never removed (unchanged from upstream 4.1.1).
+    let blobTransferCompletionHandlers = LockedDictionary<WCSessionFileTransfer, Blob.Completion>()
+    let guaranteedMessageTransferCompletionHandlers = LockedDictionary<WCSessionUserInfoTransfer, GuaranteedMessage.Completion>()
+    let complicationInfoTransferCompletionHandlers = LockedDictionary<WCSessionUserInfoTransfer, ComplicationInfo.Completion>()
     
     init(communicator: Communicator) {
         self.communicator = communicator

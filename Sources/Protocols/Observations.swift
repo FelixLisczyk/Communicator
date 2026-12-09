@@ -7,16 +7,58 @@
 
 import Foundation
 
-public struct Observation: Hashable {
+// Locking contract
+//
+// Every `Observable` type keeps its observers in one `Observations` instance.
+// `observe`, `unobserve` and `notifyObservers` may run at the same time on any
+// thread (WatchConnectivity notifies on its own delegate queue), so the store is
+// guarded by a lock. No user code ever runs while the lock is held: notifying
+// copies the observers out under the lock and then dispatches each handler
+// asynchronously on the queue its observer passed to `observe`. Handlers may
+// therefore call any Communicator API, including `observe` and `unobserve`,
+// without deadlocking.
+//
+// An observer whose `observe` returned before a notification started is notified;
+// one whose `unobserve` returned before a notification started is not. A handler
+// already dispatched when `unobserve` is called may still run once.
+
+public struct Observation: Hashable, Sendable {
     
     let uuid = UUID()
     let queue: DispatchQueue
     
 }
 
-public struct Observations<H> {
+/// The thread-safe observer store of an `Observable` type.
+///
+/// It is a reference type, so the `static var observations` of each conformance is
+/// only ever read after its one-time initialization; all mutation happens inside
+/// this instance, under its lock.
+public final class Observations<H>: @unchecked Sendable {
     
-    var store: [Observation: H] = [:]
+    private let lock = NSLock()
+    private var store: [Observation: H] = [:]
+    
+    public init() {}
+    
+    func insert(_ handler: H, for observation: Observation) {
+        lock.lock()
+        defer { lock.unlock() }
+        store[observation] = handler
+    }
+    
+    func remove(_ observation: Observation) {
+        lock.lock()
+        defer { lock.unlock() }
+        store[observation] = nil
+    }
+    
+    /// A copy of the current observers, taken under the lock.
+    func snapshot() -> [Observation: H] {
+        lock.lock()
+        defer { lock.unlock() }
+        return store
+    }
     
 }
 
@@ -32,12 +74,12 @@ public extension Observable {
     static func observe(queue: DispatchQueue = .communicator, handler: @escaping (Self) -> Void) -> Observation {
         _ = Communicator.shared
         let observeration = Observation(queue: queue)
-        observations.store[observeration] = handler
+        observations.insert(handler, for: observeration)
         return observeration
     }
     
     static func unobserve(_ observeration: Observation) {
-        observations.store[observeration] = nil
+        observations.remove(observeration)
     }
     
 }
@@ -45,7 +87,9 @@ public extension Observable {
 extension Observable {
     
     static func notifyObservers(_ object: Self) {
-        observations.store.forEach { observation in
+        // The snapshot is taken under the lock; handlers are dispatched after it is released.
+        let snapshot = observations.snapshot()
+        snapshot.forEach { observation in
             observation.key.queue.async {
                 observation.value(object)
             }
