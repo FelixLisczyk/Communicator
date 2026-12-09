@@ -4,6 +4,13 @@
 
 ---
 
+## 4.2.0
+
+- Observer storage of every `Observable` type and the transfer completion handler storage are now thread-safe. `observe`, `unobserve` and notifications from WatchConnectivity's delegate queue may run at the same time on any threads; handlers are still delivered asynchronously on the queue passed to `observe`, and no handler runs while a lock is held.
+- `Observations` is now a final class (it was a struct). The `Observable` protocol and `observe(queue:handler:)` / `unobserve(_:)` are unchanged.
+- **Minimum platforms raised** to iOS 15.5 and watchOS 8.5; the Swift package requires swift-tools-version 5.9.
+- Adds a `CommunicatorTests` test target (run it on an iOS simulator with Thread Sanitizer enabled).
+
 ## 4.1.1
 
 - Fixes #41 (@FelixLisczyk).

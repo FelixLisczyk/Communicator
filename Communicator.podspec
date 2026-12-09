@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'Communicator'
-  s.version          = '4.1.1'
+  s.version          = '4.2.0'
   s.summary          = 'Communication between iOS and watchOS apps just got a whole lot better.'
 
   s.description      = <<-DESC
@@ -50,12 +50,12 @@ Pod::Spec.new do |s|
   You can use a `Context` to keep things in sync between devices, which makes it perfect for preferences. `Context`s are not suitable for messaging or sending large data.
                        DESC
 
-  s.homepage         = 'https://github.com/KaneCheshire/Communicator'
+  s.homepage         = 'https://github.com/FelixLisczyk/Communicator'
   s.license          = { :type => 'MIT', :file => 'LICENSE' }
   s.author           = { 'Kane Cheshire' => '@kanecheshire' }
-  s.source           = { :git => 'https://github.com/KaneCheshire/Communicator.git', :tag => s.version.to_s }
+  s.source           = { :git => 'https://github.com/FelixLisczyk/Communicator.git', :tag => s.version.to_s }
   s.social_media_url = 'https://twitter.com/kanecheshire'
-  s.platforms = { :ios => "10.0", :watchos => "3.0" }
+  s.platforms = { :ios => "15.5", :watchos => "8.5" }
   s.source_files = 'Sources/**/*'
   s.frameworks = 'WatchConnectivity'
   s.swift_version = '5.0'
